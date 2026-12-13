@@ -14,7 +14,9 @@ from .scanner import Sighting
 
 @dataclass(frozen=True)
 class Event:
-    kind: str  # new | online | offline | ip_change | down | up | port | router_mac | ip_conflict | rogue_dhcp
+    # new | online | offline | ip_change | down | up | port | router_mac | ip_conflict | rogue_dhcp,
+    # or arrived | left for a person (name is theirs, mac is empty)
+    kind: str
     mac: str
     ip: str | None
     name: str

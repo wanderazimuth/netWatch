@@ -37,6 +37,30 @@ def arp_sweep(network: str, interface: str, timeout: float = 2.0, retry: int = 2
     return sorted({(reply[ARP].hwsrc.lower(), reply[ARP].psrc) for _, reply in answered})
 
 
+# A dozing iPhone ignores the broadcast sweep, but a packet to its mDNS port wakes its Wi-Fi
+# (the trick Home Assistant's iPhone Detect uses); then it answers ARP asked of it directly.
+WAKE_PORT = 5353
+
+
+def wake_sweep(targets: dict[str, str], interface: str, timeout: float = 3.0, retry: int = 2) -> list[tuple[str, str]]:
+    """Nudge each phone (mac -> last known IP) awake, then ask it directly whether it's there.
+
+    Only an answer from that MAC at that IP counts, so a device that has since taken the
+    address isn't mistaken for the phone."""
+    if not targets:
+        return []
+    from scapy.all import ARP, IP, UDP, Ether, conf, sendp, srp
+
+    conf.verb = 0
+    conf.sniff_promisc = False
+    sendp([Ether(dst=mac) / IP(dst=ip) / UDP(sport=WAKE_PORT, dport=WAKE_PORT) for mac, ip in targets.items()],
+          iface=interface, count=2, inter=0.5)
+    answered, _ = srp([Ether(dst=mac) / ARP(pdst=ip) for mac, ip in targets.items()],
+                      iface=interface, timeout=timeout, retry=retry)
+    return sorted({(r[ARP].hwsrc.lower(), r[ARP].psrc) for _, r in answered
+                   if targets.get(r[ARP].hwsrc.lower()) == r[ARP].psrc})
+
+
 def sightings(answers: list[tuple[str, str]]) -> list[Sighting]:
     # A device can answer more than once across retries; keep one entry per MAC.
     return [Sighting(mac, ip) for mac, ip in sorted(dict(answers).items())]

@@ -257,6 +257,17 @@ leave). Phones go quiet on Wi-Fi while asleep (gaps of 20-60 minutes are common)
 counts as away only once all their phones have been gone for an hour; that's adjustable on
 the page. Errands shorter than that don't show.
 
+A dozing iPhone often ignores the ARP sweep, so each scan also nudges people's phones that
+didn't answer (if seen in the last day): a UDP packet to the phone's mDNS port (5353) wakes
+its Wi-Fi, then an ARP request sent straight to it asks whether it's there. Only an answer
+from that phone's MAC at its last IP counts. This works best when the phone keeps one IP, so
+reserve its address in the Deco app (More > Advanced > Address Reservation).
+
+The 🔔 beside a name on the Who's home page pushes an alert when that person arrives or
+leaves, as the page sees it. Unlike a device's own bell, which fires after 10 minutes off
+the network, a sleeping phone doesn't set it off; a departure alert arrives once the away
+time has passed and says when the phone was last seen.
+
 ## Command line
 
 ```sh

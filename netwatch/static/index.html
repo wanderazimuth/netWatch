@@ -314,6 +314,10 @@
           <option value="90">1½ hours</option><option value="120">2 hours</option>
         </select>.
         A shorter time catches quick errands but may call a sleeping phone away.</p>
+      <p class="hint" style="font-size:13px">Before a phone counts as gone, NetWatch nudges it awake with a packet and
+        asks it directly, which catches most sleeping iPhones. The 🔔 beside a name sends an alert when that person
+        arrives or leaves as this page sees it, so a sleeping phone doesn't set it off the way a device's own bell
+        does. A departure alert comes once the away time above has passed.</p>
       <div class="status" id="away-status"></div>
     </section>
   </div>
@@ -1698,7 +1702,8 @@ function renderPeople() {
     return el("div", { className: "person-row" },
       el("div", { className: "person-head" },
         el("strong", { textContent: (p.home ? "🏠 " : "") + p.person }),
-        el("span", { className: "sub", textContent: presenceText(p) })),
+        el("span", { className: "sub", textContent: presenceText(p) }),
+        p.home === null ? null : personBell(p.person)),
       p.home === null ? null : track,
       el("div", { className: "sub person-phones" }, ...phones.flatMap((x, i) => i ? [", ", x] : [x])));
   }));
@@ -1708,6 +1713,25 @@ function renderPeople() {
     return s;
   }));
   if (settings && document.activeElement !== $("away-after")) $("away-after").value = String(settings.away_after);
+}
+
+// The bell beside a name: alert when they arrive or leave, as this page sees it (not each phone blip).
+function personBell(person) {
+  const on = !!settings && settings.people_alerts.includes(person);
+  const b = el("button", {
+    type: "button", className: "bell" + (on ? " on" : ""), textContent: "🔔",
+    title: on ? `Alerting when ${person} arrives or leaves. Tap to stop.` : `Alert when ${person} arrives or leaves`,
+    ariaPressed: String(on), ariaLabel: `Alerts for ${person}`,
+  });
+  b.onclick = async () => {
+    const list = settings.people_alerts.filter((x) => x !== person);
+    if (!on) list.push(person);
+    try {
+      settings = await post("/api/settings", { people_alerts: list });
+      renderPeople();
+    } catch (e) { $("away-status").textContent = "Not saved: " + e.message; }
+  };
+  return b;
 }
 
 $("away-after").onchange = async () => {

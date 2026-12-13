@@ -8,7 +8,7 @@ import time
 from datetime import datetime
 
 from . import config as config_mod
-from . import db, notify, pause, portscan, scanner, schedule, security, speed, tracker, usage
+from . import db, notify, pause, portscan, presence, scanner, schedule, security, speed, tracker, usage
 from . import deco as deco_mod
 from . import settings as settings_mod
 from .deco import Deco
@@ -58,9 +58,18 @@ def scan_once(cfg: config_mod.Config, conn, deco: Deco | None = None) -> list[tr
     # Deco names come first: they're what the router (and you, in the Deco app) call the device.
     info = merge_info(deco_info, pihole_info)
     now = int(time.time())
+    if targets := presence.wake_targets(conn, {s.mac for s in sightings}, now):
+        try:
+            woke = scanner.wake_sweep(targets, cfg.interface)
+        except Exception:
+            log.warning("waking sleeping phones failed; continuing without", exc_info=True)
+            woke = []
+        log.debug("woke %d of %d quiet phones", len(woke), len(targets))
+        sightings += [scanner.Sighting(mac, ip) for mac, ip in woke]
     events = tracker.apply_scan(conn, sightings, now, cfg.offline_after, info)
     events += tracker.check_down(conn, now)
     events += check_security(cfg, conn, answers, now)
+    events += presence.changes(conn, now, settings_mod.load(conn)["away_after"] * 60)
     if fresh:
         usage.record(conn, now, {c.mac: (c.down, c.up) for c in deco.clients.values()}, deco.poll_interval)
     log.debug("scan found %d devices, %d events", len(sightings), len(events))

@@ -49,6 +49,14 @@ class PlanTest(unittest.TestCase):
         self.s["watched"] = False
         self.assertEqual(self.plan([ev("online")], watched=[TV]), ([], None))
 
+    def test_people_alerts(self):
+        arrived, left = Event("arrived", "", None, "Shanna"), Event("left", "", None, "Roy", seconds=3600, detail="2:23 pm")
+        self.assertEqual(self.plan([arrived, left]), ([], None))
+        self.s["people_alerts"] = ["Shanna"]
+        self.assertEqual(self.plan([arrived, left]), (["arrived"], "default"))
+        self.assertEqual(notify.format_event(left), "Roy left: their phone has been off the Wi-Fi since 2:23 pm")
+        self.assertEqual(notify.build_message([arrived]), ("Arrived home", "Shanna is home", "house"))
+
     def test_down_alerts_are_high_priority(self):
         self.assertEqual(self.plan([ev("down"), ev("new")]), (["down", "new"], "high"))
         self.assertEqual(self.plan([ev("up")]), (["up"], "default"))

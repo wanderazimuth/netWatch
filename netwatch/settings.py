@@ -25,6 +25,7 @@ DEFAULTS = {
     "speed_servers": [2185, 8863],  # Ookla server IDs to test against, in order; then Ookla's pick
     "away_after": 60,  # minutes all of a person's phones must be gone before they count as away
     "people": ["Roy", "Shanna", "Shaleece", "Spencer", "Fenly"],  # who a device can belong to
+    "people_alerts": [],  # people whose arrivals and departures (as Who's home sees them) push an alert
 }
 MAX_PEOPLE, MAX_PERSON = 30, 32
 MAX_SERVERS = 5
@@ -64,6 +65,10 @@ def validate(updates: dict) -> dict:
                 raise ValueError("people has the same name twice")
             if len(value) > MAX_PEOPLE:
                 raise ValueError(f"people can have at most {MAX_PEOPLE} names")
+        elif key == "people_alerts":
+            if not isinstance(value, list) or not all(isinstance(p, str) for p in value) or len(value) > MAX_PEOPLE:
+                raise ValueError(f"people_alerts must be a list of up to {MAX_PEOPLE} names")
+            value = sorted({p.strip()[:MAX_PERSON] for p in value if p.strip()})
         elif key in ("speed_busy_mbps", "speed_plan_mbps"):
             low = 0.1 if key == "speed_busy_mbps" else 0
             if not isinstance(value, (int, float)) or isinstance(value, bool) or not low <= value <= 10000:

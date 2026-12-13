@@ -20,6 +20,8 @@ MESSAGES = {
     "online": "{name} is back online ({ip})",
     "offline": "{name} left the network",
     "ip_change": "{name} changed IP to {ip}",
+    "arrived": "{name} is home",
+    "left": "{name} left: their phone has been off the Wi-Fi since {detail}",
     "down": "{name} has been offline for {duration}",
     "up": "{name} is back online after {duration}",
     "port": "{name} ({ip}) has a new open port: {port}",
@@ -32,8 +34,9 @@ MESSAGES = {
 TITLES = {"new": "New device on the network", "online": "Device arrived", "offline": "Device left",
           "down": "Device down", "up": "Device back up", "port": "New open port",
           "router_mac": "Something may be posing as the router", "ip_conflict": "IP address conflict",
-          "rogue_dhcp": "Rogue DHCP server"}
+          "rogue_dhcp": "Rogue DHCP server", "arrived": "Arrived home", "left": "Left home"}
 TAGS = {"new": "warning", "online": "house", "offline": "wave", "down": "rotating_light", "up": "white_check_mark",
+        "arrived": "house", "left": "wave",
         "port": "unlock", "router_mac": "shield", "ip_conflict": "shield", "rogue_dhcp": "shield"}
 SECURITY = ("router_mac", "ip_conflict", "rogue_dhcp")
 MAX_LINES = 10
@@ -82,6 +85,9 @@ def plan(events: list[Event], settings: dict, watched: set[str], now: datetime) 
                 chosen.append(e)
         elif e.kind in ("online", "offline"):
             if settings["watched"] and e.mac in watched:
+                chosen.append(e)
+        elif e.kind in ("arrived", "left"):
+            if e.name in settings["people_alerts"]:
                 chosen.append(e)
         elif e.kind in ("down", "up"):
             # Only devices with an offline alert set produce these.
